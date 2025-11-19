@@ -1,0 +1,136 @@
+import { Link } from 'react-router-dom';
+import { useTechnologies } from '../hooks/useTechnologies.jsx';
+import RoadmapImporter from '../components/RoadmapImporter.jsx';
+import TechnologySearch from '../components/TechnologySearch.jsx';
+import './TechnologyList.css';
+
+function TechnologyList() {
+  const { technologies, setTechnologies } = useTechnologies();
+
+  const handleLocalImport = async (technology) => {
+    setTechnologies(prev => {
+      const exists = prev.some(item => item.id === technology.id);
+      const generatedId = exists || !technology.id ? Date.now() + Math.random() : technology.id;
+      const normalizedTech = {
+        ...technology,
+        id: generatedId,
+        status: technology.status || 'not-started',
+        notes: technology.notes || ''
+      };
+      return [...prev, normalizedTech];
+    });
+  };
+
+  // 🔥 Статусы на русском
+  const getStatusText = (status) => {
+    const statusMap = {
+      'not-started': '⏳ Не начато',
+      'in-progress': '🔄 В процессе',
+      'completed': '✅ Завершено'
+    };
+    return statusMap[status] || status;
+  };
+
+  // 🔥 Цвета для статусов
+  const getStatusClass = (status) => {
+    const statusClassMap = {
+      'not-started': 'status-not-started',
+      'in-progress': 'status-in-progress',
+      'completed': 'status-completed'
+    };
+    return statusClassMap[status] || '';
+  };
+
+  return (
+    <div className="page technology-list-page">
+      <div className="page-header">
+        <div className="header-content">
+          <h1>📚 Все технологии</h1>
+          <p>Управляйте вашим прогрессом изучения технологий</p>
+        </div>
+        <Link to="/add-technology" className="btn btn-primary">
+          ➕ Добавить технологию
+        </Link>
+      </div>
+
+      {/* 🔥 Импорт дорожной карты */}
+      <div className="roadmap-import-section">
+        <RoadmapImporter onAddTechnology={handleLocalImport} />
+      </div>
+
+      {/* 🔎 Поиск технологий */}
+      <div className="technology-search-section">
+        <TechnologySearch onAdd={handleLocalImport} />
+      </div>
+
+      {/* 🔥 Статистика */}
+      <div className="stats-overview">
+        <div className="stat-item">
+          <span className="stat-number">{technologies.length}</span>
+          <span className="stat-label">Всего технологий</span>
+        </div>
+        <div className="stat-item">
+          <span className="stat-number completed">
+            {technologies.filter(t => t.status === 'completed').length}
+          </span>
+          <span className="stat-label">Завершено</span>
+        </div>
+        <div className="stat-item">
+          <span className="stat-number in-progress">
+            {technologies.filter(t => t.status === 'in-progress').length}
+          </span>
+          <span className="stat-label">В процессе</span>
+        </div>
+        <div className="stat-item">
+          <span className="stat-number not-started">
+            {technologies.filter(t => t.status === 'not-started').length}
+          </span>
+          <span className="stat-label">Не начато</span>
+        </div>
+      </div>
+
+      {/* 🔥 Сетка технологий */}
+      <div className="technologies-grid">
+        {technologies.map(tech => (
+          <div key={tech.id} className="technology-card">
+            <div className="card-header">
+              <h3>{tech.title}</h3>
+              <span className={`status ${getStatusClass(tech.status)}`}>
+                {getStatusText(tech.status)}
+              </span>
+            </div>
+            
+            <p className="tech-description">{tech.description}</p>
+            
+            {tech.notes && (
+              <div className="tech-notes-preview">
+                <strong>📝 Заметки:</strong>
+                <p>{tech.notes.length > 100 ? tech.notes.substring(0, 100) + '...' : tech.notes}</p>
+              </div>
+            )}
+
+            <div className="card-footer">
+              <Link to={`/technology/${tech.id}`} className="btn-link">
+                🔍 Подробнее →
+              </Link>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* 🔥 Состояние пустого списка */}
+      {technologies.length === 0 && (
+        <div className="empty-state">
+          <div className="empty-icon">📚</div>
+          <h3>Технологий пока нет</h3>
+          <p>Начните добавлять технологии для отслеживания вашего прогресса</p>
+          <Link to="/add-technology" className="btn btn-primary">
+            ➕ Добавить первую технологию
+          </Link>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default TechnologyList;
